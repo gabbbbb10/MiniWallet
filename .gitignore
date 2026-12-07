@@ -1,0 +1,37 @@
+# .NET build output and Visual Studio
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+TestResults/
+*.trx
+
+# React / Vite
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+
+# Local environment and settings
+.env
+.env.*
+!.env.example
+!.env.*.example
+appsettings.Local.json
+appsettings.*.Local.json
+
+# Local certificates and private keys
+.certs/
+*.pfx
+*.p12
+*.key
+*-key.pem
+*-private.pem
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

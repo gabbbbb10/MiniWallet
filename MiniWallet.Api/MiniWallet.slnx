@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/User.Api/">
+    <Project Path="MiniWallet.User.Api/MiniWallet.User.Api.csproj" />
+    <Project Path="MiniWallet.Users.BLL/MiniWallet.Users.BLL.csproj" />
+    <Project Path="MiniWallet.Users.DAL/MiniWallet.Users.DAL.csproj" />
+  </Folder>
+  <Folder Name="/Wallet.Api/">
+    <Project Path="MiniWallet.Wallet.Api/MiniWallet.Wallet.Api.csproj" />
+    <Project Path="MiniWallet.Wallet.BLL/MiniWallet.Wallet.BLL.csproj" />
+    <Project Path="MiniWallet.Wallet.DAL/MiniWallet.Wallet.DAL.csproj" />
+  </Folder>
+  <Project Path="MiniWallet.Dto/MiniWallet.Dto.csproj" />
+  <Project Path="MiniWallet.Model/MiniWallet.Model.csproj" />
+  <Project Path="MiniWallet.Utilities/MiniWallet.Utilities.csproj" />
+</Solution>

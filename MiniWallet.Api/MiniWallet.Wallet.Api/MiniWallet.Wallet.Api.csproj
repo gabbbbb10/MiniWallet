@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>cae9fc8b-00d0-4af1-a4d4-48bcb04b0c06</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MiniWallet.Utilities\MiniWallet.Utilities.csproj" />
+    <ProjectReference Include="..\MiniWallet.Wallet.BLL\MiniWallet.Wallet.BLL.csproj" />
+    <ProjectReference Include="..\MiniWallet.Wallet.DAL\MiniWallet.Wallet.DAL.csproj" />
+  </ItemGroup>
+
+</Project>
