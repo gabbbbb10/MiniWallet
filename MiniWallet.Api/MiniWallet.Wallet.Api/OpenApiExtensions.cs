@@ -1,35 +1,40 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
-using System.Text.Json.Nodes;
 
 namespace MiniWallet.Wallet.Api.Extensions;
 
 public static class OpenApiExtensions
 {
-    public static IServiceCollection AddKeycloakOpenApi(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddOAuth2OpenApi(this IServiceCollection services, IConfiguration configuration)
     {
-        const string swaggerScheme = "Keycloak";
+        const string schemeName = "OAuth2";
 
-        var browserAuthority = (
-            configuration["Keycloak:PublicAuthority"]
-            ?? configuration["Keycloak:Authority"]
-            ?? throw new InvalidOperationException("Set Keycloak:Authority.")
-        ).TrimEnd('/');
+        var oauth = configuration.GetSection("Authentication:Swagger");
 
-        services.AddOpenApi(options =>
+        var authorizationUrl = new Uri(oauth["AuthorizationUrl"]
+                ?? throw new InvalidOperationException(
+                    "Set Authentication:Swagger:AuthorizationUrl."),
+            UriKind.Absolute);
+
+        var tokenUrl = new Uri(oauth["TokenUrl"]
+                ?? throw new InvalidOperationException(
+                    "Set Authentication:Swagger:TokenUrl."),
+            UriKind.Absolute);
+
+        var scopes = oauth.GetSection("Scopes").Get<Dictionary<string, string>>()
+            ?? new Dictionary<string, string> { ["openid"] = "Sign in" };
+
+        return services.AddOpenApi(options =>
         {
             options.AddDocumentTransformer((document, _, _) =>
             {
                 document.Components ??= new OpenApiComponents();
-                document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+                document.Components.SecuritySchemes ??=
+                    new Dictionary<string, IOpenApiSecurityScheme>();
 
-                document.Components.SecuritySchemes[swaggerScheme] =
+                document.Components.SecuritySchemes[schemeName] =
                     new OpenApiSecurityScheme
                     {
                         Type = SecuritySchemeType.OAuth2,
@@ -37,12 +42,9 @@ public static class OpenApiExtensions
                         {
                             AuthorizationCode = new OpenApiOAuthFlow
                             {
-                                AuthorizationUrl = new Uri($"{browserAuthority}/protocol/openid-connect/auth"),
-                                TokenUrl = new Uri($"{browserAuthority}/protocol/openid-connect/token"),
-                                Scopes = new Dictionary<string, string>
-                                {
-                                    ["openid"] = "Sign in with Keycloak"
-                                }
+                                AuthorizationUrl = authorizationUrl,
+                                TokenUrl = tokenUrl,
+                                Scopes = scopes
                             }
                         }
                     };
@@ -63,13 +65,12 @@ public static class OpenApiExtensions
                 operation.Security ??= new List<OpenApiSecurityRequirement>();
                 operation.Security.Add(new OpenApiSecurityRequirement
                 {
-                    [new OpenApiSecuritySchemeReference(swaggerScheme, context.Document)] = new List<string> { "openid" }
+                    [new OpenApiSecuritySchemeReference(schemeName, context.Document)] =
+                        scopes.Keys.ToList()
                 });
 
                 return Task.CompletedTask;
             });
         });
-
-        return services;
     }
 }

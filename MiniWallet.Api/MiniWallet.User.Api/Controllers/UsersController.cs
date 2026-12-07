@@ -25,6 +25,7 @@ public sealed class UsersController : ControllerBase
 
     [HttpPost]
     [Route("createProfile")]
+    [Authorize(Policy = "PortalAccess")]
     public async Task<ActionResult<UserProfileResponseDto>> CreateProfileAsync([FromBody] UserProfileRequestDto request, CancellationToken cancellationToken)
     {
         var issuer = User.FindFirst("iss")?.Value;
@@ -33,7 +34,7 @@ public sealed class UsersController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(issuer) || issuer.Length > 512 ||
             string.IsNullOrWhiteSpace(subject) || subject.Length > 255 ||
-            !hasVerifiedEmail || !HasPlayerRole())
+            !hasVerifiedEmail)
         {
             return Forbid();
         }
@@ -51,8 +52,8 @@ public sealed class UsersController : ControllerBase
         }
 
         var displayName = request.displayName!.Trim();
-
-        var profile = await _profileService.CreateProfileAsync(issuer, subject, displayName, cancellationToken);
+        var provisionWallet = !User.IsInRole("admin");
+        var profile = await _profileService.CreateProfileAsync(issuer, subject, displayName, provisionWallet, cancellationToken);
 
         return Ok(new UserProfileResponseDto
         {
@@ -63,6 +64,7 @@ public sealed class UsersController : ControllerBase
 
     [HttpGet]
     [Route("getByIdentity")]
+    [Authorize(Policy = "PortalAccess")]
     public async Task<ActionResult<UserProfileResponseDto>> GetByIdentityAsync(CancellationToken cancellationToken)
     {
         var issuer = User.FindFirst("iss")?.Value;
@@ -71,7 +73,7 @@ public sealed class UsersController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(issuer) || issuer.Length > 512 ||
             string.IsNullOrWhiteSpace(subject) || subject.Length > 255 ||
-            !hasVerifiedEmail || !HasPlayerRole())
+            !hasVerifiedEmail)
         {
             return Forbid();
         }
@@ -92,6 +94,7 @@ public sealed class UsersController : ControllerBase
 
     [HttpPatch]
     [Route("updateDisplayName")]
+    [Authorize(Policy = "PortalAccess")]
     public async Task<ActionResult<UserProfileResponseDto>> UpdateDisplayNameAsync([FromBody] UserProfileRequestDto request, CancellationToken cancellationToken)
     {
         var issuer = User.FindFirst("iss")?.Value;
@@ -100,7 +103,7 @@ public sealed class UsersController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(issuer) || issuer.Length > 512 ||
             string.IsNullOrWhiteSpace(subject) || subject.Length > 255 ||
-            !hasVerifiedEmail || !HasPlayerRole())
+            !hasVerifiedEmail)
         {
             return Forbid();
         }
@@ -135,10 +138,9 @@ public sealed class UsersController : ControllerBase
 
     [HttpPost]
     [Route("getByIdAsync")]
+    [Authorize(Policy = "PortalAccess")]
     public async Task<ActionResult<UserProfileResponseDto>> GetByIdAsync(UserProfileRequestDto request, CancellationToken cancellationToken)
     {
-        if (!HasRealmRole("admin") && !HasRealmRole("player"))
-            return Forbid();
 
         var profile = await _profileService.GetByIdAsync(request.playerId, cancellationToken);
 
@@ -150,82 +152,5 @@ public sealed class UsersController : ControllerBase
             playerId = profile.PlayerId,
             displayName = profile.DisplayName
         });
-    }
-
-    [HttpPatch("{playerId:int:min(1)}")]
-    public async Task<ActionResult<UserProfileResponseDto>> UpdateByIdAsync([FromBody] UserProfileRequestDto request, int playerId, CancellationToken cancellationToken)
-    {
-        if (!HasRealmRole("admin"))
-            return Forbid();
-
-        var displayName = request.displayName?.Trim();
-
-        if (string.IsNullOrEmpty(displayName) || displayName.Length > 100)
-            return BadRequest(new { error = "Display name must contain 1 to 100 characters." });
-
-        var profile = await _profileService.UpdateDisplayNameByIdAsync(playerId, displayName, cancellationToken);
-
-        if (profile is null)
-            return NotFound();
-
-        return Ok(new UserProfileResponseDto
-        {
-            playerId = profile.PlayerId,
-            displayName = profile.DisplayName
-        });
-    }
-
-    private bool HasPlayerRole()
-    {
-        var realmAccess = User.FindFirst("realm_access")?.Value;
-
-        if (string.IsNullOrWhiteSpace(realmAccess))
-        {
-            return false;
-        }
-
-        try
-        {
-            using var document = JsonDocument.Parse(realmAccess);
-            var root = document.RootElement;
-
-            return root.ValueKind == JsonValueKind.Object &&
-                root.TryGetProperty("roles", out var roles) &&
-                roles.ValueKind == JsonValueKind.Array &&
-                roles.EnumerateArray().Any(role =>
-                    role.ValueKind == JsonValueKind.String &&
-                    role.GetString() == "player");
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-    }
-
-    private bool HasRealmRole(string roleName)
-    {
-        var realmAccess = User.FindFirst("realm_access")?.Value;
-
-        if (string.IsNullOrWhiteSpace(realmAccess))
-        {
-            return false;
-        }
-
-        try
-        {
-            using var document = JsonDocument.Parse(realmAccess);
-            var root = document.RootElement;
-
-            return root.ValueKind == JsonValueKind.Object &&
-                root.TryGetProperty("roles", out var roles) &&
-                roles.ValueKind == JsonValueKind.Array &&
-                roles.EnumerateArray().Any(role =>
-                    role.ValueKind == JsonValueKind.String &&
-                    role.GetString() == roleName);
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
     }
 }

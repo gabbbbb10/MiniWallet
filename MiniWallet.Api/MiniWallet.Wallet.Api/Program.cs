@@ -4,13 +4,14 @@ using MiniWallet.Wallet.Api;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddKeycloakOpenApi(builder.Configuration);
+
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddOAuth2OpenApi(builder.Configuration);
+}
 
 builder.Services.AddWalletServices(builder.Configuration);
-
-builder.Services.AddKeycloakAuthentication(
-    builder.Configuration,
-    builder.Environment.IsDevelopment());
+builder.Services.AddJwtAuthentication(builder.Configuration, builder.Environment.IsDevelopment());
 
 builder.Services.AddCors(options =>
 {
@@ -29,10 +30,14 @@ if (app.Environment.IsDevelopment())
 
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint("/openapi/v1.json", "MiniWallet Users API v1");
-        options.OAuthClientId("mini-wallet-swagger");
+        options.SwaggerEndpoint("/openapi/v1.json", "MiniWallet Wallet API v1");
+
+        options.OAuthClientId(
+            app.Configuration["Authentication:Swagger:ClientId"]
+                ?? throw new InvalidOperationException(
+                    "Set Authentication:Swagger:ClientId."));
+
         options.OAuthUsePkce();
-        options.OAuthScopes("openid");
     });
 }
 

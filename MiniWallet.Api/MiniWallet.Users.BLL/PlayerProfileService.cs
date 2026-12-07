@@ -16,7 +16,7 @@ public sealed class PlayerProfileService : IPlayerProfileService
         _walletProvisioningClient = walletProvisioningClient;
     }
 
-    public async Task<PlayerProfile> CreateProfileAsync(string issuer, string subject, string? displayName, CancellationToken cancellationToken = default)
+    public async Task<PlayerProfile> CreateProfileAsync(string issuer, string subject, string? displayName, bool provisionWallet, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(issuer) || issuer.Length > 512)
             throw new ArgumentException("Invalid issuer.", nameof(issuer));
@@ -29,8 +29,13 @@ public sealed class PlayerProfileService : IPlayerProfileService
         if (string.IsNullOrEmpty(name) || name.Length > 100)
             throw new ArgumentException("Display name must contain 1 to 100 characters.", nameof(displayName));
 
+
         var profile = await _repository.GetOrCreateAsync(issuer, subject, name, cancellationToken);
-                      await _walletProvisioningClient.EnsureForPlayerAsync(profile.PlayerId, cancellationToken);
+
+        if (provisionWallet)
+        {
+            await _walletProvisioningClient.EnsureForPlayerAsync(profile.PlayerId, cancellationToken);
+        }
 
         return profile;
     }

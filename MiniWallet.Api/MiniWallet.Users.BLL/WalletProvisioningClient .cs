@@ -4,6 +4,7 @@ using System.Configuration;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace MiniWallet.Users.Api.Clients;
@@ -19,22 +20,18 @@ public sealed class WalletProvisioningClient : IWalletProvisioningClient
         _configuration = configuration;
     }
 
-    public async Task EnsureForPlayerAsync(
-        int playerId,
-        CancellationToken cancellationToken)
+    public async Task EnsureForPlayerAsync(int playerId, CancellationToken cancellationToken)
     {
-        var authority = _configuration["Keycloak:Authority"]
-            ?? throw new InvalidOperationException("Set Keycloak:Authority.");
+        var tokenUrl = _configuration["Wallet:TokenUrl"] ?? throw new InvalidOperationException("Set Wallet:TokenUrl.");
 
-        var clientSecret = _configuration["Wallet:ClientSecret"]
-            ?? throw new InvalidOperationException("Set Wallet:ClientSecret.");
+        var clientId = _configuration["Wallet:ClientId"] ?? throw new InvalidOperationException("Set Wallet:ClientId.");
 
-        var tokenUrl = $"{authority.TrimEnd('/')}/protocol/openid-connect/token";
+        var clientSecret = _configuration["Wallet:ClientSecret"] ?? throw new InvalidOperationException("Set Wallet:ClientSecret.");
 
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["grant_type"] = "client_credentials",
-            ["client_id"] = "mini-wallet-users-service",
+            ["client_id"] = clientId,
             ["client_secret"] = clientSecret
         });
 
@@ -45,7 +42,7 @@ public sealed class WalletProvisioningClient : IWalletProvisioningClient
         var token = await tokenResponse.Content.ReadFromJsonAsync<TokenResponse>(cancellationToken: cancellationToken);
 
         var accessToken = token?.AccessToken;
-
+     
         if (string.IsNullOrWhiteSpace(accessToken))
         {
             throw new HttpRequestException("Keycloak did not return an access token.");
@@ -59,6 +56,7 @@ public sealed class WalletProvisioningClient : IWalletProvisioningClient
 
         if (response.StatusCode != HttpStatusCode.NoContent)
         {
+            var authenticationChallenge = response.Headers.WwwAuthenticate.ToString();
             throw new HttpRequestException(
                 $"Expected Wallet API to return 204, but got {(int)response.StatusCode}.",
                 inner: null,

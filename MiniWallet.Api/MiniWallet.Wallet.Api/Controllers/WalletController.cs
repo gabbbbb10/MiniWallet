@@ -36,6 +36,7 @@ public sealed class WalletController : ControllerBase
 
     [HttpPost]
     [Route("getMyBalances")]
+    [Authorize(Policy = "PortalAccess")]
     public async Task<IActionResult> GetMyBalancesAsync(GetPlayerIdRequest request, CancellationToken cancellationToken)
     {
         if (!AuthenticationHeaderValue.TryParse(Request.Headers["Authorization"].ToString(), out var authorization) ||
@@ -82,9 +83,9 @@ public sealed class WalletController : ControllerBase
         }
     }
 
-    //[Authorize(Policy = "Admin")]
     [HttpPost]
     [Route("getTransactionHistoryByPlayerId")]
+    [Authorize(Policy = "PortalAccess")]
     public async Task<IActionResult> GetTransactionHistoryByPlayerIdAsync([FromBody] GetTransactionHistoryDto request, CancellationToken cancellationToken = default)
     {
         var validation = await _transactionHistoryValidator.ValidateAsync(request, cancellationToken);
@@ -104,9 +105,9 @@ public sealed class WalletController : ControllerBase
         return Ok(history);
     }
 
-    //[Authorize(Policy = "VerifiedPlayer")]
     [HttpPost]
     [Route("submitTransaction")]
+    [Authorize(Policy = "PortalAccess")]
     public async Task<IActionResult> SubmitTransactionAsync([FromBody] SubmitTransactionRequest request, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, CancellationToken cancellationToken)
     {
         var validation = await _transactionValidator.ValidateAsync(request, cancellationToken);
@@ -147,9 +148,10 @@ public sealed class WalletController : ControllerBase
             });
         }
     }
-    //[Authorize(Policy = "Admin")]
+
     [HttpPost]
     [Route("getTransaction")]
+    [Authorize(Policy = "PrivilegedAccess")]
     public async Task<IActionResult> GetTransactionAsync([FromBody] GetTransactionRequest request, CancellationToken cancellationToken)
     {
         if (!long.TryParse(request.transactionId, NumberStyles.None, CultureInfo.InvariantCulture, out var transactionId) || transactionId <= 0)
@@ -163,6 +165,4 @@ public sealed class WalletController : ControllerBase
             ? NotFound(new { error = "Bet not found." })
             : Ok(bet);
     }
-
-    private IActionResult InvalidPlayerProfileResponse() => StatusCode(StatusCodes.Status502BadGateway, new { error = "Users API returned an invalid player profile." });
 }
