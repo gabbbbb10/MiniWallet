@@ -43,7 +43,7 @@ namespace MiniWallet.Wallet.DAL.SQL
                 new
                 {
                     PlayerId = playerId,
-                    BeforeTransactionId = 10,
+                    BeforeTransactionId = cursor,
                     Take = take
                 },
                 cancellationToken);

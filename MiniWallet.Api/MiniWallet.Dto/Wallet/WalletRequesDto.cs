@@ -7,6 +7,7 @@ namespace MiniWallet.Dto.Wallet
     public class GetPlayerIdRequest
     {
         public int playerId { get; set; }
+        public string displayName { get; set; }
     }
     public class GetTransactionHistoryDto : GetPlayerIdRequest
     {   

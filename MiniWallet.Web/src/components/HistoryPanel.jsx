@@ -5,43 +5,67 @@ import { WalletService } from '../services/walletService';
 import AppSettings from '../config';
 const transactionsEnabled = AppSettings.TransactionsEnabled;
 
-export function HistoryPanel({ playerId, title = 'Transaction history' }) {
+export function HistoryPanel(props) {
+    return <HistoryPanelContent key={props.playerId} {...props} />;
+}
+
+function HistoryPanelContent({ playerId, title = '' }) {
     const [rows, setRows] = useState([]);
-    const [cursor, setCursor] = useState(null);
+    const [nextCursor, setNextCursor] = useState(null);
+    const [pageIndex, setPageIndex] = useState(0);
+    const [pageCursors, setPageCursors] = useState([0]);
+    const [pageRequest, setPageRequest] = useState({ index: 0, cursor: 0 });
     const [busy, setBusy] = useState(transactionsEnabled);
     const [error, setError] = useState('');
-    const service = WalletService();
 
     useEffect(() => {
-        if (!transactionsEnabled)
+        if (!transactionsEnabled) {
             return;
-        const abort = new AbortController();
-        service.getTransactionHistoryByPlayerId(playerId, cursor)
-            .then(result => { setRows(result.items); setCursor(result.nextCursor ?? null); })
-            .catch(error => { if (!abort.signal.aborted)
-            setError(message(error)); })
-            .finally(() => { if (!abort.signal.aborted)
-            setBusy(false); });
-        return () => abort.abort();
-    }, [playerId]);
+        }
 
-    async function loadMore() {
-        if (!cursor || busy)
+        let ignore = false;
+
+        async function loadPage() {
+            try {
+                const result = await WalletService().getTransactionHistoryByPlayerId(playerId, pageRequest.cursor);
+
+                if (ignore) {
+                    return;
+                }
+
+                setRows(result.items);
+                setPageIndex(pageRequest.index);
+                setNextCursor(result.nextCursor ?? null);
+                setPageCursors(current => [
+                    ...current.slice(0, pageRequest.index),
+                    pageRequest.cursor,
+                ]);
+            } catch (error) {
+                if (!ignore) {
+                    setError(message(error));
+                }
+            } finally {
+                if (!ignore) {
+                    setBusy(false);
+                }
+            }
+        }
+
+        void loadPage();
+
+        return () => {ignore = true;};
+    }, [playerId, pageRequest]);
+
+    function goToPage(index, cursor) {
+        if (busy) {
             return;
+        }
+
         setError('');
         setBusy(true);
-        try {
-            const result = await service.getTransactionHistoryByPlayerId(playerId, cursor);
-            setRows(current => [...current, ...result.items]);
-            setCursor(result.nextCursor ?? null);
-        }
-        catch (error) {
-            setError(message(error));
-        }
-        finally {
-            setBusy(false);
-        }
+        setPageRequest({ index, cursor });
     }
+
 return (
     <section className="card">
         <h2>{title}</h2>
@@ -111,10 +135,34 @@ return (
             </p>
         )}
 
-        {cursor && (
-            <button className="secondary" disabled={busy} onClick={loadMore}>
-                {busy ? 'Loading…' : 'Load more'}
-            </button>
+        {transactionsEnabled && (rows.length > 0 || pageIndex > 0) && (
+            <div role="group" aria-label="Transaction history pagination"
+                className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-slate-100 pt-3"
+            >
+                <button type="button"
+                    className="justify-self-start rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-40"
+                    disabled={busy || pageIndex === 0}
+                    onClick={() => goToPage(pageIndex - 1, pageCursors[pageIndex - 1])}
+                >
+                    <span aria-hidden="true">← </span>Previous
+                </button>
+
+                <span
+                    aria-live="polite"
+                    className="whitespace-nowrap text-center text-sm font-medium tabular-nums text-slate-600"
+                >
+                    {busy ? 'Loading…' : `Page ${pageIndex + 1}`}
+                </span>
+
+                <button
+                    type="button"
+                    className="justify-self-end rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-40"
+                    disabled={busy || nextCursor == null}
+                    onClick={() => goToPage(pageIndex + 1, nextCursor)}
+                >
+                    Next<span aria-hidden="true"> →</span>
+                </button>
+            </div>
         )}
     </section>
 );

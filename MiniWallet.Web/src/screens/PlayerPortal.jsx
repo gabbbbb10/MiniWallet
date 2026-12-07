@@ -53,7 +53,7 @@ export function PlayerPortal({ path }) {
     if (path === '/player/history' && AppSettings.TransactionsEnabled) {
         return (
             <>
-                <h1>Transaction history</h1>
+                 <h1>Transaction history</h1>
                 <HistoryPanel playerId={profile.playerId} />
             </>
         );

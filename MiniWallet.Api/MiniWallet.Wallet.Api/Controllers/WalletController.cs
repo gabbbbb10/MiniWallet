@@ -49,7 +49,7 @@ public sealed class WalletController : ControllerBase
         var playerId = request.playerId;
 
         using var client = _httpClientFactory.CreateClient("UsersApi");
-        using var requestApi = new HttpRequestMessage(HttpMethod.Post, "/api/users/getByIdAsync");
+        using var requestApi = new HttpRequestMessage(HttpMethod.Post, "/api/users/getById");
 
         requestApi.Headers.Authorization = authorization;
         requestApi.Content = JsonContent.Create(new { playerId });

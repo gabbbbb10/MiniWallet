@@ -45,6 +45,14 @@ public sealed class PlayerProfileRepository : IPlayerProfileRepository
             cancellationToken);
     }
 
+    public Task<PlayerProfile?> GetProfileByDisplayNameAsync(string displayName, CancellationToken cancellationToken = default)
+    {
+        return _database.QuerySingleOrDefaultAsync<PlayerProfile>(
+            "dbo.PlayerProfile_GetByDisplayName",
+            new { DisplayName = displayName },
+            cancellationToken);
+    }
+
     public Task<PlayerProfile?> UpdateDisplayNameByIdAsync(int playerId, string displayName, CancellationToken cancellationToken = default)
     {
         return _database.QuerySingleOrDefaultAsync<PlayerProfile>(

@@ -70,7 +70,8 @@ export function AdminPayouts() {
                     {bet && (
                         <div className="bet-details">
                             <strong>Bet #{bet.transactionId}</strong>
-                            <p>Player {bet.playerId ? '#' + bet.playerId : '—'}</p>
+                            <p>Player Id{bet.playerId ? ': ' + bet.playerId : '—'}</p>
+                            <p>Name{bet.displayName ? ': ' + bet.displayName : '—'}</p>
                             <p>
                                 Stake {bet.currency}{' '}
                                 {formatAmount(bet.amountMinorUnits, bet.currency)}

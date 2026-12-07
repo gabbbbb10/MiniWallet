@@ -137,12 +137,30 @@ public sealed class UsersController : ControllerBase
     }
 
     [HttpPost]
-    [Route("getByIdAsync")]
+    [Route("getById")]
     [Authorize(Policy = "PortalAccess")]
     public async Task<ActionResult<UserProfileResponseDto>> GetByIdAsync(UserProfileRequestDto request, CancellationToken cancellationToken)
     {
 
         var profile = await _profileService.GetByIdAsync(request.playerId, cancellationToken);
+
+        if (profile is null)
+            return NotFound();
+
+        return Ok(new UserProfileResponseDto
+        {
+            playerId = profile.PlayerId,
+            displayName = profile.DisplayName
+        });
+    }
+
+    [HttpPost]
+    [Route("getProfileByDisplayName")]
+    [Authorize(Policy = "PortalAccess")]
+    public async Task<ActionResult<UserProfileResponseDto>> GetProfileByDisplayNameAsync(UserProfileRequestDto request, CancellationToken cancellationToken)
+    {
+
+        var profile = await _profileService.GetProfileByDisplayNameAsync(request.displayName, cancellationToken);
 
         if (profile is null)
             return NotFound();

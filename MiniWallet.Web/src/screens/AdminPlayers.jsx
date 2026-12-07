@@ -9,7 +9,7 @@ import AppSettings from '../config';
 const transactionsEnabled = AppSettings.TransactionsEnabled;
 
 export function AdminPlayers() {
-    const [id, setId] = useState('');
+    const [displayName, setDisplayName] = useState('');
     const [profile, setProfile] = useState();
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -20,8 +20,7 @@ export function AdminPlayers() {
         setProfile(undefined);
         setBusy(true);
         try {
-            setProfile(await service.getProfileById(Number(id)));
-            console.log(profile)
+            setProfile(await service.getProfileByDisplayName(displayName));
         }
         catch (error) {
             setError(message(error));
@@ -31,7 +30,7 @@ export function AdminPlayers() {
         }
     }
     function clearSearch() {
-      setId('');
+      setDisplayName('');
       setProfile(undefined);
       setError('');
     } 
@@ -40,20 +39,20 @@ export function AdminPlayers() {
     <form className="card mb-5! p-4! sm:p-5!" onSubmit={search}>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,18rem)_auto] sm:items-end sm:justify-start">
             <label htmlFor="player-id" className="grid ">
-                <span>Player ID</span>
-                <input id="player-id" type="number" min="1" max="2147483647" step="1" placeholder="Enter a player ID" value={id}
-                  onChange={event => setId(event.target.value)}
+                <span>Player Display Name</span>
+                <input id="player-id" step="1" placeholder="Enter a player name" value={displayName}
+                  onChange={event => setDisplayName(event.target.value)}
                 />
             </label>
 
             <div className="flex items-center gap-2">
-                <button type="submit" disabled={busy || !id}
+                <button type="submit" disabled={busy || !displayName}
                  className="m-0! inline-flex h-11! w-auto! items-center justify-center px-4! py-0! text-sm! whitespace-nowrap"
                 >
                   {busy ? 'Searching…' : 'Find player'}
                 </button>
 
-                <button type="button"  onClick={clearSearch} disabled={busy || (!id && !profile && !error)}
+                <button type="button"  onClick={clearSearch} disabled={busy || (!displayName && !profile && !error)}
                     className="secondary m-0! inline-flex h-11! w-auto! items-center justify-center px-4! py-0! text-sm!"
                 >
                   Clear

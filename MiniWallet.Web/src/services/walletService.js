@@ -6,7 +6,6 @@ const walletApi = createApiClient(AppSettings.WalletApiBaseUrl);
 export const WalletService = () => {
 
     const getBalances = async (playerId, signal) => {
-        console.log(playerId)
         const url = '/wallet/getMyBalances';
         const object = JSON.stringify({playerId});
         return await walletApi.post(url, object, {
@@ -31,7 +30,6 @@ export const WalletService = () => {
     };
 
     const submitTransaction = async (data, key) => {
-        console.log(data)
         const url = '/wallet/submitTransaction';
         return walletApi.post(url, data, {
          headers: { 'Idempotency-Key': key },

@@ -66,6 +66,11 @@ public sealed class PlayerProfileService : IPlayerProfileService
         return _repository.GetByIdAsync(playerId, cancellationToken);
     }
 
+    public Task<PlayerProfile?> GetProfileByDisplayNameAsync(string displayName, CancellationToken cancellationToken = default)
+    {
+        return _repository.GetProfileByDisplayNameAsync(displayName, cancellationToken);
+    }
+
     public Task<PlayerProfile?> UpdateDisplayNameByIdAsync(int playerId, string displayName, CancellationToken cancellationToken = default)
     {
         var name = displayName?.Trim();
