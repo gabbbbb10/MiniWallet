@@ -9,7 +9,7 @@ export function useBalances(playerId) {
     useEffect(() => {
         const abort = new AbortController();
         setState({ loading: true });
-        service.getBalances(abort.signal).then(balances => {
+        service.getBalances(playerId).then(balances => {
             if (!abort.signal.aborted) setState({ balances });
         }).catch(error => {
             if (!abort.signal.aborted) setState({ error: message(error) });

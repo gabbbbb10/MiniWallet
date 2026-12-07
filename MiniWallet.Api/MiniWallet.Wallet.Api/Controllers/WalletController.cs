@@ -34,9 +34,9 @@ public sealed class WalletController : ControllerBase
         _transactionHistoryValidator = transactionHistoryValidator;
     }
 
-    [HttpGet]
+    [HttpPost]
     [Route("getMyBalances")]
-    public async Task<IActionResult> GetMyBalancesAsync(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetMyBalancesAsync(GetPlayerIdRequest request, CancellationToken cancellationToken)
     {
         if (!AuthenticationHeaderValue.TryParse(Request.Headers["Authorization"].ToString(), out var authorization) ||
             !string.Equals(authorization.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase) ||
@@ -45,13 +45,18 @@ public sealed class WalletController : ControllerBase
             return Unauthorized();
         }
 
+        var playerId = request.playerId;
+
         using var client = _httpClientFactory.CreateClient("UsersApi");
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/users/getByIdentity");
-        request.Headers.Authorization = authorization;
+        using var requestApi = new HttpRequestMessage(HttpMethod.Post, "/api/users/getByIdAsync");
+
+        requestApi.Headers.Authorization = authorization;
+        requestApi.Content = JsonContent.Create(new { playerId });
 
         try
         {
-            using var response = await client.SendAsync(request, cancellationToken);
+
+            using var response = await client.SendAsync(requestApi, cancellationToken);
 
             if (response.StatusCode == HttpStatusCode.Forbidden)
                 return Forbid();
@@ -120,14 +125,9 @@ public sealed class WalletController : ControllerBase
         if (!Guid.TryParse(idempotencyKey, out var key) || key == Guid.Empty)
             return BadRequest(new { error = "Idempotency-Key must be a non-empty GUID." });
 
-        var (playerId, error) = await ResolveCurrentPlayerIdAsync(cancellationToken);
-
-        if (error is not null)
-            return error;
-
         try
         {
-            var transaction = await _walletService.PlaceBetAsync(playerId, currency, amountMinorUnits, key, cancellationToken);
+            var transaction = await _walletService.PlaceBetAsync(request.playerId, currency, amountMinorUnits, request.type, key, cancellationToken);
 
             return Ok(transaction);
         }
@@ -147,56 +147,21 @@ public sealed class WalletController : ControllerBase
             });
         }
     }
-
-    private async Task<(int PlayerId, IActionResult? Error)> ResolveCurrentPlayerIdAsync(CancellationToken cancellationToken)
+    //[Authorize(Policy = "Admin")]
+    [HttpPost]
+    [Route("getTransaction")]
+    public async Task<IActionResult> GetTransactionAsync([FromBody] GetTransactionRequest request, CancellationToken cancellationToken)
     {
-        if (!AuthenticationHeaderValue.TryParse(
-                Request.Headers["Authorization"].ToString(), out var authorization)
-            || !string.Equals(authorization.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
-            || string.IsNullOrWhiteSpace(authorization.Parameter))
+        if (!long.TryParse(request.transactionId, NumberStyles.None, CultureInfo.InvariantCulture, out var transactionId) || transactionId <= 0)
         {
-            return (0, Unauthorized());
+            return BadRequest(new { error = "Bet ID must be a positive whole number." });
         }
 
-        using var client = _httpClientFactory.CreateClient("UsersApi");
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/users/getByIdentity");
+        var bet = await _walletService.GetTransactionByIdAsync(transactionId, cancellationToken);
 
-        request.Headers.Authorization = authorization;
-
-        try
-        {
-            using var response = await client.SendAsync(request, cancellationToken);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                IActionResult error = response.StatusCode switch
-                {
-                    HttpStatusCode.Forbidden => Forbid(),
-                    HttpStatusCode.NotFound => NotFound(new { error = "Create your player profile first." }),
-                    _ => StatusCode(StatusCodes.Status502BadGateway, new { error = "Users API could not resolve the player." })
-                };
-
-                return (0, error);
-            }
-
-            var profile = await response.Content.ReadFromJsonAsync<UserProfileResponseDto>(cancellationToken: cancellationToken);
-
-            return profile is { playerId: > 0 }
-                ? (profile.playerId, null)
-                : (0, InvalidPlayerProfileResponse());
-        }
-        catch (JsonException)
-        {
-            return (0, InvalidPlayerProfileResponse());
-        }
-        catch (HttpRequestException)
-        {
-            return (0, StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = "Users API is unavailable." }));
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            return (0, StatusCode(StatusCodes.Status504GatewayTimeout, new { error = "Users API timed out." }));
-        }
+        return bet is null
+            ? NotFound(new { error = "Bet not found." })
+            : Ok(bet);
     }
 
     private IActionResult InvalidPlayerProfileResponse() => StatusCode(StatusCodes.Status502BadGateway, new { error = "Users API returned an invalid player profile." });

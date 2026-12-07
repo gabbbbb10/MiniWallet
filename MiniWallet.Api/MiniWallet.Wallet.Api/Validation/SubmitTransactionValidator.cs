@@ -9,12 +9,16 @@ public sealed class SubmitTransactionValidator : AbstractValidator<SubmitTransac
     public SubmitTransactionValidator()
     {
         RuleFor(request => request.type)
-            .Must(type => string.Equals(type, "BET", StringComparison.OrdinalIgnoreCase))
-            .WithMessage("Transaction type must be BET.");
+            .Must(type =>
+                string.Equals(type, "BET", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(type, "WIN", StringComparison.OrdinalIgnoreCase))
+            .WithMessage("Transaction type must be BET or WIN.");
 
         RuleFor(request => request.currency)
             .Must(currency => currency?.Trim().ToUpperInvariant() is "USD" or "EUR" or "BTC")
-            .WithMessage("Currency must be USD, EUR, or BTC.");
+            .WithMessage("Currency must be USD, EUR, or BTC.")
+            .When(request =>
+                string.Equals(request.type, "BET", StringComparison.OrdinalIgnoreCase));
 
         RuleFor(request => request.amount)
             .Cascade(CascadeMode.Stop)

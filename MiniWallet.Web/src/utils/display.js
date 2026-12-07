@@ -9,7 +9,6 @@ export function formatAmount(value, currency) {
     return (units < 0n ? '−' : '') + digits.slice(0, -places) + '.' + digits.slice(-places);
 }
 export function toMinorUnits(value, currency) {
-    console.log(value)
     const places = currency === 'BTC' ? 8 : 2;
     const match = /^(\d+)(?:\.(\d+))?$/.exec(value.trim());
     const amount = BigInt(match[1] + (match[2] || '').padEnd(places, '0'));

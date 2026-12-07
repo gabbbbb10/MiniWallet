@@ -1,5 +1,6 @@
 ﻿using Dapper;
 using Microsoft.Data.SqlClient;
+using MiniWallet.Dto.Wallet;
 using MiniWallet.Model.Wallet;
 using MiniWallet.Utilities.SqlServer;
 using MiniWallet.Wallet.DAL.Interface;
@@ -42,13 +43,13 @@ namespace MiniWallet.Wallet.DAL.SQL
                 new
                 {
                     PlayerId = playerId,
-                    BeforeTransactionId = 2,
+                    BeforeTransactionId = 10,
                     Take = take
                 },
                 cancellationToken);
         }
 
-        public async Task<TransactionHistoryItem> PlaceBetAsync(int playerId, string currency, long amountMinorUnits, Guid idempotencyKey, CancellationToken cancellationToken)
+        public async Task<TransactionHistoryItem> PlaceBetAsync(int playerId, string currency, long amountMinorUnits, string? type, Guid idempotencyKey, CancellationToken cancellationToken)
         {
             var rows = await _database.QueryAsync<TransactionHistoryItem>(
                 "dbo.WalletTransaction_PlaceBet",
@@ -57,11 +58,22 @@ namespace MiniWallet.Wallet.DAL.SQL
                     PlayerId = playerId,
                     Currency = currency,
                     AmountMinorUnits = amountMinorUnits,
+                    Type = type,
                     IdempotencyKey = idempotencyKey
                 },
                 cancellationToken);
 
             return rows.Single();
+        }
+
+        public async Task<BetDetails?> GetTransactionByIdAsync(long transactionId, CancellationToken cancellationToken)
+        {
+            var rows = await _database.QueryAsync<BetDetails>(
+                "dbo.WalletTransaction_GetBetById",
+                new { TransactionId = transactionId },
+                cancellationToken);
+
+            return rows.SingleOrDefault();
         }
     }
 }

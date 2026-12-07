@@ -20,7 +20,8 @@ export function AdminPlayers() {
         setProfile(undefined);
         setBusy(true);
         try {
-            setProfile(await service.getProfile(Number(id)));
+            setProfile(await service.getProfileById(Number(id)));
+            console.log(profile)
         }
         catch (error) {
             setError(message(error));
@@ -29,20 +30,61 @@ export function AdminPlayers() {
             setBusy(false);
         }
     }
+    function clearSearch() {
+      setId('');
+      setProfile(undefined);
+      setError('');
+    } 
     return <>
     <h1>Players</h1>
-    <form className="card search" onSubmit={search}>
-      <label>Player ID<input required type="number" min="1" max="2147483647" step="1" value={id} onChange={event => setId(event.target.value)}/></label>
-      <button disabled={busy}>{busy ? 'Searching…' : 'Find player'}</button>
+    <form className="card mb-5! p-4! sm:p-5!" onSubmit={search}>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,18rem)_auto] sm:items-end sm:justify-start">
+            <label htmlFor="player-id" className="grid ">
+                <span>Player ID</span>
+                <input id="player-id" type="number" min="1" max="2147483647" step="1" placeholder="Enter a player ID" value={id}
+                  onChange={event => setId(event.target.value)}
+                />
+            </label>
+
+            <div className="flex items-center gap-2">
+                <button type="submit" disabled={busy || !id}
+                 className="m-0! inline-flex h-11! w-auto! items-center justify-center px-4! py-0! text-sm! whitespace-nowrap"
+                >
+                  {busy ? 'Searching…' : 'Find player'}
+                </button>
+
+                <button type="button"  onClick={clearSearch} disabled={busy || (!id && !profile && !error)}
+                    className="secondary m-0! inline-flex h-11! w-auto! items-center justify-center px-4! py-0! text-sm!"
+                >
+                  Clear
+                </button>
+            </div>
+        </div>
     </form>
     <ErrorNotice error={error}/>
     {profile && <>
-      <h2>Player #{profile.playerId}</h2>
-      <BalanceSection key={profile.playerId} playerId={profile.playerId}/>
-      <div className="split">
-        <ProfileForm key={profile.playerId} profile={profile} playerId={profile.playerId} onSaved={setProfile}/>
-        {transactionsEnabled && <HistoryPanel key={profile.playerId} playerId={profile.playerId}/>}
-      </div>
+    <section key={profile.playerId} aria-labelledby="selected-player-name" className="mt-5 overflow-hidden rounded-2xl border border-blue-200 bg-blue-50/50">
+        <header className="flex items-center gap-3 border-b border-blue-200 bg-blue-50 px-4 py-4 sm:px-6">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-blue-100 font-semibold text-blue-700">
+                {profile.displayName?.trim().charAt(0).toUpperCase() || 'P'}
+            </span>
+
+            <div className="min-w-0">
+                <h2 id="selected-player-name" className="m-0! wrap-break-word text-lg! font-semibold text-slate-900" >
+                    {profile.displayName?.trim() || 'Player'}
+                </h2>
+                <p className="m-0! text-sm text-slate-600">
+                    Player ID #{profile.playerId}
+                </p>
+            </div>
+        </header>
+
+        <div className="grid gap-0 p-4 sm:p-6">
+            <BalanceSection playerId={profile.playerId} />
+            {transactionsEnabled && (<div className="min-w-0"> <HistoryPanel playerId={profile.playerId} /> </div>)}
+     
+        </div>
+    </section>
     </>}
   </>;
 }

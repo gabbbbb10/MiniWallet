@@ -11,11 +11,11 @@ export function HistoryPanel({ playerId, title = 'Transaction history' }) {
     const [busy, setBusy] = useState(transactionsEnabled);
     const [error, setError] = useState('');
     const service = WalletService();
+
     useEffect(() => {
         if (!transactionsEnabled)
             return;
         const abort = new AbortController();
-        console.log(playerId);
         service.getTransactionHistoryByPlayerId(playerId, cursor)
             .then(result => { setRows(result.items); setCursor(result.nextCursor ?? null); })
             .catch(error => { if (!abort.signal.aborted)
@@ -24,13 +24,13 @@ export function HistoryPanel({ playerId, title = 'Transaction history' }) {
             setBusy(false); });
         return () => abort.abort();
     }, [playerId]);
+
     async function loadMore() {
         if (!cursor || busy)
             return;
         setError('');
         setBusy(true);
         try {
-            console.log(cursor);
             const result = await service.getTransactionHistoryByPlayerId(playerId, cursor);
             setRows(current => [...current, ...result.items]);
             setCursor(result.nextCursor ?? null);
@@ -54,40 +54,54 @@ return (
         )}
 
         {transactionsEnabled && rows.length > 0 && (
-            <div className="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Transaction</th>
-                            <th>Amount</th>
-                        </tr>
-                    </thead>
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full text-sm" aria-label="Transaction history">
+                <thead className="bg-blue-50 text-slate-600">
+                <tr>
+                    <th scope="col" className="px-4 py-3 text-left font-semibold">
+                    Transaction ID
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-left font-semibold">
+                    Type
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right font-semibold">
+                    Amount
+                    </th>
+                </tr>
+                </thead>
 
-                    <tbody>
-                        {rows.map(row => {
-                            const isBet = row.type === 'BET';
-                            const isWin = row.type === 'WIN';
-                            const sign = isBet ? '-' : isWin ? '+' : '';
-                            const typeClass = isBet
-                                ? 'font-semibold text-red-700'
-                                : isWin
-                                    ? 'font-semibold text-green-700'
-                                    : undefined;
+                <tbody className="divide-y divide-slate-100 bg-white">
+                {rows.map(row => {
+                    const isBet = row.type === 'BET';
+                    const isWin = row.type === 'WIN';
+                    const sign = isBet ? '−' : isWin ? '+' : '';
+                    const badgeColor = isBet
+                    ? 'bg-red-50 text-red-700'
+                    : isWin
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-slate-100 text-slate-700';
 
-                            return (
-                                <tr key={row.transactionId}>
-                                    <td>
-                                        <span className={typeClass}>{row.type}</span>
-                                    </td>
-                                    <td>
-                                        {row.currency}{' '}
-                                        {sign}{formatAmount(row.amountMinorUnits, row.currency)}
-                                    </td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
+                    return (
+                    <tr key={row.transactionId} className="hover:bg-slate-50">
+                        <td className="px-4 py-3 text-slate-500">
+                         {row.transactionId}
+                        </td>
+                        <td className="px-4 py-3">
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeColor}`}>
+                            {row.type}
+                        </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
+                        <span className="mr-2 text-xs font-medium text-slate-500">
+                            {row.currency}
+                        </span>
+                        {sign}{formatAmount(row.amountMinorUnits, row.currency)}
+                        </td>
+                    </tr>
+                    );
+                })}
+                </tbody>
+            </table>
             </div>
         )}
 

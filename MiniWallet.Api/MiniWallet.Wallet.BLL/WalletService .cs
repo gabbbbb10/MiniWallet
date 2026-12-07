@@ -40,9 +40,14 @@ namespace MiniWallet.Wallet.BLL
             return new TransactionHistory(items, nextCursor);
         }
 
-        public Task<TransactionHistoryItem> PlaceBetAsync(int playerId, string currency, long amountMinorUnits, Guid idempotencyKey, CancellationToken cancellationToken)
+        public Task<TransactionHistoryItem> PlaceBetAsync(int playerId, string currency, long amountMinorUnits, string? type, Guid idempotencyKey, CancellationToken cancellationToken)
         {
-            return _repository.PlaceBetAsync(playerId, currency, amountMinorUnits, idempotencyKey, cancellationToken);
+            return _repository.PlaceBetAsync(playerId, currency, amountMinorUnits, type, idempotencyKey, cancellationToken);
+        }
+
+        public Task<BetDetails?> GetTransactionByIdAsync(long transactionId, CancellationToken cancellationToken)
+        {
+            return _repository.GetTransactionByIdAsync(transactionId, cancellationToken);
         }
     }
 }

@@ -27,6 +27,15 @@ export const UsersService = () => {
         });
     }
 
-  return { getProfile, createProfile, updateProfile }
+    const getProfileById = async (playerId) => {
+        console.log("getprofilebyid", playerId)
+        const url = '/users/getByIdAsync';
+        const object = JSON.stringify({playerId});
+        return await usersApi.post(url, object, {
+            headers: { 'Content-Type': 'application/json' },
+        });
+    }
+
+  return { getProfile, createProfile, updateProfile, getProfileById }
 };
 

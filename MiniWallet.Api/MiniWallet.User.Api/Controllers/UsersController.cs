@@ -133,14 +133,14 @@ public sealed class UsersController : ControllerBase
         });
     }
 
-    [HttpGet]
+    [HttpPost]
     [Route("getByIdAsync")]
-    public async Task<ActionResult<UserProfileResponseDto>> GetByIdAsync(int playerId, CancellationToken cancellationToken)
+    public async Task<ActionResult<UserProfileResponseDto>> GetByIdAsync(UserProfileRequestDto request, CancellationToken cancellationToken)
     {
-        if (!HasRealmRole("admin"))
+        if (!HasRealmRole("admin") && !HasRealmRole("player"))
             return Forbid();
 
-        var profile = await _profileService.GetByIdAsync(playerId, cancellationToken);
+        var profile = await _profileService.GetByIdAsync(request.playerId, cancellationToken);
 
         if (profile is null)
             return NotFound();
