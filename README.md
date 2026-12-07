@@ -11,7 +11,13 @@
    mkcert -cert-file .\miniwallet-web\.certs\localhost.pem -key-file .\miniwallet-web\.certs\localhost-key.pem localhost 127.0.0.1 ::1
    ```
 
-3. Run `docker compose up --build -d` from the repo root. Visual Studio can stay closed.
+3. From the repo root, run one command to build and start the full stack:
+
+   ```powershell
+   docker compose up --build -d
+   ```
+
+   Compose builds React, the Users API, and the Wallet API. It starts Keycloak, Mailpit, and SQL Server, and runs the SQL initializer before starting the APIs. Visual Studio can stay closed.
 
 ## Sync the Users API client secret
 
