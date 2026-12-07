@@ -30,6 +30,7 @@ public static class JwtAuthenticationExtensions
                 options.RequireHttpsMetadata = !isDevelopment;
                 options.MapInboundClaims = false;
                 options.TokenValidationParameters.RoleClaimType = "roles";
+                options.MetadataAddress = jwt["MetadataAddress"];
             });
 
         var privilegedRoles = configuration.GetSection("Authorization:PrivilegedAccess").Get<string[]>();

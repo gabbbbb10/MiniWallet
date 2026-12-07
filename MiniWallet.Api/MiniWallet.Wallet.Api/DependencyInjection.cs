@@ -22,7 +22,10 @@ public static class DependencyInjection
 
         services.AddHttpClient("UsersApi", client =>
         {
-            client.BaseAddress = new Uri(usersBaseUrl);
+            var baseUrl = configuration["UsersApi:BaseUrl"]
+                ?? throw new InvalidOperationException("Set UsersApi:BaseUrl.");
+
+            client.BaseAddress = new Uri(baseUrl);
         });
 
         services.AddSingleton(new SqlDatabase(connectionString));

@@ -1,0 +1,10 @@
+.git
+.vs
+**/bin
+**/obj
+**/node_modules
+**/.env
+**/.env.*
+**/.certs
+**/*.pfx
+**/*-key.pem

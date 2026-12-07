@@ -1,0 +1,111 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: mini-wallet-local-admin
+      KC_HOSTNAME: "http://localhost:8080"
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    volumes:
+      - ./docker/keycloak/Mini-Wallet-realm.json:/opt/keycloak/data/import/Mini-Wallet-realm.json:ro
+      - keycloak_data:/opt/keycloak/data
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${MINIWALLET_SQL_SA_PASSWORD:?Set MINIWALLET_SQL_SA_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+
+  sql-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      - sqlserver
+    environment:
+      SQLCMDPASSWORD: "${MINIWALLET_SQL_SA_PASSWORD:?Set MINIWALLET_SQL_SA_PASSWORD in .env}"
+    volumes:
+      - ./docker/sql/init.sql:/init.sql:ro
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        for attempt in {1..30}; do
+          if /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -C -l 2 -b -Q "SELECT 1" >/dev/null 2>&1; then
+            exec /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -C -b -i /init.sql
+          fi
+          sleep 2
+        done
+        echo "SQL Server did not accept connections in time." >&2
+        exit 1
+
+  users-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+      args:
+        PROJECT: MiniWallet.Api/MiniWallet.User.Api/MiniWallet.User.Api.csproj
+    command: ["MiniWallet.User.Api.dll"]
+    ports:
+      - "127.0.0.1:7243:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Wallet__BaseUrl: http://wallet-api:8080
+      Wallet__TokenUrl: http://keycloak:8080/realms/Mini-Wallet/protocol/openid-connect/token
+      Wallet__ClientSecret: "${MINIWALLET_USERS_CLIENT_SECRET:?Set the Users service client secret}"
+      Wallet__ClientId: "mini-wallet-users-service"
+      ConnectionStrings__UsersDb: "Server=sqlserver,1433;Database=MiniWalletDb;User ID=sa;Password=${MINIWALLET_SQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True;"
+      Authentication__Jwt__Authority: "http://localhost:8080/realms/Mini-Wallet"
+      Authentication__Jwt__MetadataAddress: "http://keycloak:8080/realms/Mini-Wallet/.well-known/openid-configuration"
+      
+  wallet-api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+      args:
+        PROJECT: MiniWallet.Api/MiniWallet.Wallet.Api/MiniWallet.Wallet.Api.csproj
+    command: ["MiniWallet.Wallet.Api.dll"]
+    ports:
+      - "127.0.0.1:7041:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__WalletDb: "Server=sqlserver,1433;Database=MiniWalletDb;User ID=sa;Password=${MINIWALLET_SQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True;"
+      Authentication__Jwt__Authority: "http://localhost:8080/realms/Mini-Wallet"
+      Authentication__Jwt__MetadataAddress: "http://keycloak:8080/realms/Mini-Wallet/.well-known/openid-configuration"
+      UsersApi__BaseUrl: "http://users-api:8080"
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./MiniWallet.Web/.certs:/certs:ro
+    environment:
+      DEV_HTTPS: "true"
+      DEV_HTTPS_CERT: /certs/localhost.pem
+      DEV_HTTPS_KEY: /certs/localhost-key.pem
+      REACT_APP_USERS_API_BASE_URL: /users-api/api
+      REACT_APP_WALLET_API_BASE_URL: /wallet-api/api
+      REACT_APP_KEYCLOAK_URL: http://localhost:8080
+      REACT_APP_KEYCLOAK_REALM: Mini-Wallet
+      REACT_APP_KEYCLOAK_CLIENT_ID: mini-wallet-web
+      REACT_APP_ENABLE_TRANSACTIONS: "true"
+    depends_on:
+      - users-api
+      - wallet-api
+      
+volumes:
+  sqlserver_data:
+  keycloak_data:
+  
