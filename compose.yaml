@@ -54,7 +54,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.api
       args:
-        PROJECT: MiniWallet.Api/MiniWallet.User.Api/MiniWallet.User.Api.csproj
+        PROJECT: MiniWallet.Api/User.Api/MiniWallet.User.Api/MiniWallet.User.Api.csproj
     command: ["MiniWallet.User.Api.dll"]
     ports:
       - "127.0.0.1:7243:8080"
@@ -73,7 +73,7 @@ services:
       context: .
       dockerfile: docker/Dockerfile.api
       args:
-        PROJECT: MiniWallet.Api/MiniWallet.Wallet.Api/MiniWallet.Wallet.Api.csproj
+        PROJECT: MiniWallet.Api/Wallet.Api/MiniWallet.Wallet.Api/MiniWallet.Wallet.Api.csproj
     command: ["MiniWallet.Wallet.Api.dll"]
     ports:
       - "127.0.0.1:7041:8080"

@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MiniWallet.Users.DAL\MiniWallet.Users.DAL.csproj" />
+    <ProjectReference Include="..\..\MiniWallet.Utilities\MiniWallet.Utilities.csproj" />
     <ProjectReference Include="..\MiniWallet.Wallet.DAL\MiniWallet.Wallet.DAL.csproj" />
   </ItemGroup>
 

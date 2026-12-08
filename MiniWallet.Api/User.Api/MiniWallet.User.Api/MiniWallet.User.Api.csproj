@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -15,10 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MiniWallet.Dto\MiniWallet.Dto.csproj" />
+    <ProjectReference Include="..\..\MiniWallet.Dto\MiniWallet.Dto.csproj" />
+    <ProjectReference Include="..\..\MiniWallet.Utilities\MiniWallet.Utilities.csproj" />
     <ProjectReference Include="..\MiniWallet.Users.BLL\MiniWallet.Users.BLL.csproj" />
     <ProjectReference Include="..\MiniWallet.Users.DAL\MiniWallet.Users.DAL.csproj" />
-    <ProjectReference Include="..\MiniWallet.Utilities\MiniWallet.Utilities.csproj" />
   </ItemGroup>
 
 </Project>
