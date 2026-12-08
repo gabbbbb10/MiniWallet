@@ -151,7 +151,7 @@ public sealed class WalletController : ControllerBase
 
     [HttpPost]
     [Route("getTransaction")]
-    [Authorize(Policy = "PrivilegedAccess")]
+    [Authorize(Policy = "ReadTransaction")]
     public async Task<IActionResult> GetTransactionAsync([FromBody] GetTransactionRequest request, CancellationToken cancellationToken)
     {
         if (!long.TryParse(request.transactionId, NumberStyles.None, CultureInfo.InvariantCulture, out var transactionId) || transactionId <= 0)

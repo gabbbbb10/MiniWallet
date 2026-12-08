@@ -62,6 +62,16 @@ public static class JwtAuthenticationExtensions
             options.AddPolicy("ProvisionWallets", policy => policy
             .RequireAuthenticatedUser()
             .RequireClaim("azp", provisioningClientId));
+
+
+            options.AddPolicy("ReadTransaction", policy => policy
+            .RequireAuthenticatedUser()
+            .RequireAssertion(context =>
+                privilegedRoles.Any(role => context.User.IsInRole(role)) ||
+                (
+                    context.User.HasClaim("azp", "service-account-integration") &&
+                    context.User.IsInRole("wallet.transaction.read")
+                )));
         });
 
         return services;
